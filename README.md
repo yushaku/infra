@@ -1,5 +1,16 @@
 # Local infrastructure
 
+| Folder | What lives there |
+| --- | --- |
+| `compose.yml`, `config/` | Shared services that apps connect to: Redis, Postgres, MinIO |
+| `stacks/<name>/` | Optional stacks started on demand. Each folder holds its `compose.yml` and every file it mounts |
+| `emulators/<name>/` | Cloud emulators run as standalone containers |
+| `labs/<name>/` | Learning labs, see [labs/README.md](labs/README.md) |
+
+Keep each stack, emulator and lab self-contained: removing its folder removes it completely.
+
+## Shared services
+
 Copy `.env.example` to `.env`, then start the services you need:
 
 ```bash
@@ -31,7 +42,7 @@ networks:
 
 Then configure its S3 client with endpoint `http://minio:9000`, the credentials from `.env`, and `MINIO_BUCKET`.
 
-## S3 client configuration
+### S3 client configuration
 
 Use these values in any S3-compatible package:
 
@@ -47,7 +58,7 @@ Use these values in any S3-compatible package:
 
 The endpoint must be the S3 API on port `9000`; port `9001` is only for the Web Console. Inside a container, `localhost` points back to that container, so use the Docker service name `minio` instead.
 
-### Node.js (`@aws-sdk/client-s3`)
+#### Node.js (`@aws-sdk/client-s3`)
 
 Install the package in the application service:
 
@@ -91,44 +102,17 @@ S3_FORCE_PATH_STYLE=true
 
 For an application running directly on the host, change only `S3_ENDPOINT` to `http://localhost:9000`. Do not commit real credentials; the values above are for local development only.
 
-# AWS Emulator
+## Stacks
 
-The official [AWS Emulator](https://github.com/aws/aws-emulator) runs AWS APIs (S3, SQS, DynamoDB, ...) locally, with no AWS account. It runs as a standalone container, not through Compose. AWS publishes no prebuilt image, so the script builds `aws-emulator:local` from `config/aws-emulator/Dockerfile` on first start.
-
-```bash
-scripts/aws-emulator.sh start          # build if needed, run, wait until healthy
-source scripts/aws-emulator-env.sh     # point AWS CLI/SDKs in this shell at the emulator
-aws sts get-caller-identity            # must show Account 000000000000
-scripts/aws-emulator.sh stop           # stop; all emulated resources are lost
-```
-
-Other commands: `scripts/aws-emulator.sh build` (rebuild to update the emulator) and `scripts/aws-emulator.sh logs`. Set `AWS_EMULATOR_PORT` to use a port other than `9297` for both scripts.
-
-How it works:
-
-- Endpoint: `https://127.0.0.1:9297`, HTTPS with a self-signed certificate, bound to localhost only.
-- Each start generates new credentials, an SDK `config` and `ca.pem` in `~/.aws/emulator/9297/`. Old keys stop working after a restart, so source the env script again.
-- State lives in memory. Stopping the container deletes every bucket, queue and table.
-- Telemetry is turned off (`--telemetry off`).
-- Unsupported operations return `501 Not Implemented`. See the fidelity report on the [releases page](https://github.com/aws/aws-emulator/releases).
-
-The env script unsets `AWS_PROFILE` and `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`AWS_SESSION_TOKEN`, and overrides `AWS_CONFIG_FILE`/`AWS_SHARED_CREDENTIALS_FILE` for the current shell only. Open a new shell to use real AWS again. If `aws sts get-caller-identity` shows your real account ID, requests are going to AWS.
-
-Use `127.0.0.1`, not `localhost`, in the endpoint: with `localhost` the JavaScript, Java and Go SDKs put the S3 bucket name in the host name, which the emulator rejects.
-
-### Node.js (`@aws-sdk/client-s3`)
-
-After `source scripts/aws-emulator-env.sh`, the SDK reads the endpoint, region and credentials from the environment. The script also sets `NODE_EXTRA_CA_CERTS` so Node.js trusts the certificate.
-
-```js
-import { ListBucketsCommand, S3Client } from '@aws-sdk/client-s3';
-
-const s3 = new S3Client({ disableHostPrefix: true });
-console.log((await s3.send(new ListBucketsCommand({}))).Buckets);
-```
-
-# Other compose stacks
+Each stack reads its own `.env` next to its `compose.yml` (copy `.env.example` when present).
 
 ```bash
-docker-compose -f docker-compose-ELK.yaml up -d
+docker compose -f stacks/elk/compose.yml up -d          # Elasticsearch + Kibana
+docker compose -f stacks/kafka/compose.yml up -d        # Kafka + Kafka UI
+docker compose -f stacks/monitoring/compose.yml up -d   # Prometheus, InfluxDB, Grafana, CouchDB
+stacks/k6/run.sh                                        # k6 load test with Grafana dashboard
 ```
+
+## Emulators
+
+- [AWS Emulator](emulators/aws/README.md): official local AWS APIs.
