@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Lộ trình học AWS: Developer Associate (DVA-C03)</title>
+<style>
+/* ==========================================================
+   1. Tokens: Catppuccin Frappe. Never add colours or sizes.
+   ========================================================== */
+:root {
+  /* Surfaces */
+  --crust: #232634;     /* code blocks */
+  --mantle: #292c3c;    /* top bar, cards, callouts, diagram frame */
+  --base: #303446;      /* page */
+  --surface0: #414559;  /* chips, inline code, step numbers, hover */
+  --surface1: #51576d;  /* the only hairline colour */
+  --surface2: #626880;  /* scrollbar thumb, disabled */
+  --overlay0: #737994;  /* decoration only, never text */
+  --overlay1: #838ba7;  /* archify trust boundaries (dashed) */
+  --overlay2: #949cbb;  /* archify edges */
+  /* Text */
+  --subtext0: #a5adce;  /* muted: captions, labels, table headers */
+  --subtext1: #b5bfe2;  /* secondary: leads, inactive tabs */
+  --text: #c6d0f5;      /* body, headings */
+  /* Interaction */
+  --lavender: #babbf1;  /* links, focus ring, active tab */
+  /* Status: one meaning each */
+  --blue: #8caaee;      /* info */
+  --green: #a6d189;     /* ok, done, accepted */
+  --yellow: #e5c890;    /* warning, proposed, in progress */
+  --red: #e78284;       /* risk, error, blocked */
+  --mauve: #ca9ee6;     /* decision */
+  /* Diagram tiers: archify nodes and legend swatches only (archify-frappe.py) */
+  --sky: #99d1db;       /* tier: client */
+  --pink: #f4b8e4;      /* tier: data store */
+  --peach: #ef9f76;     /* tier: external */
+  --tier-client: var(--sky);
+  --tier-edge: var(--blue);
+  --tier-service: var(--green);
+  --tier-async: var(--mauve);
+  --tier-data: var(--pink);
+  --tier-external: var(--peach);
+  /* Unused: too close to sky */
+  --sapphire: #85c1dc;
+  --teal: #81c8be;
+  /* Reserved: do not use */
+  --maroon: #ea999c;
+  --flamingo: #eebebe;
+  --rosewater: #f2d5cf;
+
+  /* Spacing: 4px base */
+  --s-1: 4px;   /* inline gaps */
+  --s-2: 8px;   /* inline gaps, chip gaps */
+  --s-3: 12px;  /* heading to block, list items, cell padding */
+  --s-4: 16px;  /* inside cards (compact), mobile gutter */
+  --s-5: 24px;  /* inside cards, between blocks, gutter */
+  --s-6: 32px;
+  --s-7: 48px;  /* between sections, panel top */
+  --s-8: 64px;  /* panel bottom */
+
+  /* Type */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --fs-1: 13px;  /* captions, chips, legend */
+  --fs-2: 14px;  /* tabs, tables, code */
+  --fs-3: 16px;  /* body */
+  --fs-4: 18px;  /* lead, h4, card titles */
+  --fs-5: 22px;  /* h3 */
+  --fs-6: 28px;  /* h2 tab title */
+  --lh-body: 1.65;
+  --lh-head: 1.25;
+  --lh-code: 1.55;
+
+  /* Shape */
+  --hairline: 1px solid var(--surface1);
+  --r-1: 4px;
+  --r-2: 8px;
+  --r-3: 12px;
+  --r-pill: 999px;
+
+  /* Layout */
+  --content: 1040px;
+  --gutter: var(--s-5);
+  --header-offset: 112px;
+}
+
+/* ==========================================================
+   2. Base
+   ========================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--base); scroll-padding-top: var(--header-offset); }
+body {
+  margin: 0;
+  background: var(--base);
+  color: var(--text);
+  font: 400 var(--fs-3) / var(--lh-body) var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre { margin: 0; }
+h1, h2, h3, h4 { font-weight: 600; line-height: var(--lh-head); text-wrap: balance; }
+h2 { font-size: var(--fs-6); }
+h3 { font-size: var(--fs-5); }
+h4 { font-size: var(--fs-4); }
+ul, ol { padding-left: var(--s-5); display: grid; gap: var(--s-2); }
+strong { font-weight: 600; }
+a { color: var(--lavender); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+code { font-family: var(--font-mono); font-size: 0.875em; background: var(--surface0); color: var(--text); padding: 0 var(--s-1); border-radius: var(--r-1); }
+:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; border-radius: var(--r-1); }
+* { scrollbar-color: var(--surface2) transparent; scrollbar-width: thin; }
+
+/* ==========================================================
+   3. Layout: sticky top bar, tab bar, panels
+   ========================================================== */
+.wrap { max-width: var(--content); margin: 0 auto; padding: 0 var(--gutter); }
+
+.topbar { position: sticky; top: 0; z-index: 10; background: var(--mantle); border-bottom: var(--hairline); }
+.topbar-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-5); padding-top: var(--s-4); }
+.topbar h1 { font-size: var(--fs-3); }
+.topbar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); font-size: var(--fs-1); color: var(--subtext0); }
+
+.language-control { position: relative; display: none; }
+.language-control:has(.language-switch:not([hidden])) { display: inline-flex; }
+.language-control::after { content: ""; position: absolute; inset-inline-end: var(--s-3); top: 50%; width: var(--s-2); height: var(--s-2); border-right: var(--hairline); border-bottom: var(--hairline); border-color: var(--subtext1); transform: translateY(-75%) rotate(45deg); pointer-events: none; }
+.language-switch { appearance: none; cursor: pointer; font: inherit; line-height: var(--lh-body); color: var(--text); background: var(--mantle); border: var(--hairline); border-radius: var(--r-2); padding: var(--s-2) var(--s-7) var(--s-2) var(--s-3); }
+.language-switch:hover { background: var(--surface0); }
+.language-switch:focus-visible { border-color: var(--lavender); border-radius: var(--r-2); }
+.language-switch option { color: var(--text); background: var(--mantle); }
+
+.tabs { overflow-x: auto; margin: var(--s-2) calc(-1 * var(--s-3)) 0; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+[role="tablist"] { display: flex; gap: var(--s-1); width: max-content; }
+[role="tab"] {
+  position: relative;
+  appearance: none; background: none; border: 0; cursor: pointer;
+  padding: var(--s-3);
+  font: 400 var(--fs-2) / 1 var(--font-sans);
+  color: var(--subtext1);
+  white-space: nowrap;
+}
+[role="tab"]:hover { color: var(--text); }
+[role="tab"][aria-selected="true"] { color: var(--text); font-weight: 600; }
+[role="tab"][aria-selected="true"]::after {
+  content: ""; position: absolute; left: var(--s-3); right: var(--s-3); bottom: -1px;
+  height: 2px; background: var(--lavender); border-radius: var(--r-pill);
+}
+[role="tab"]:focus-visible { outline-offset: -2px; }
+html:not(.js) .tabs { display: none; }
+
+[role="tabpanel"] { display: grid; gap: var(--s-7); padding: var(--s-7) 0 var(--s-8); }
+[role="tabpanel"][hidden] { display: none; }
+[role="tabpanel"]:focus-visible { outline: none; }
+.panel-head { display: grid; gap: var(--s-3); }
+.lead { font-size: var(--fs-4); color: var(--subtext1); }
+section { display: grid; gap: var(--s-5); }
+section > h3 { margin-bottom: calc(var(--s-3) - var(--s-5)); } /* heading to block = s-3 */
+.muted { color: var(--subtext0); }
+
+/* ==========================================================
+   4. Components
+   ========================================================== */
+
+/* Callout: mantle fill + 3px left rule. The only accent rule allowed. */
+.callout { --c: var(--blue); background: var(--mantle); border-left: 3px solid var(--c); border-radius: 0 var(--r-2) var(--r-2) 0; padding: var(--s-4) var(--s-5); }
+.callout p + p { margin-top: var(--s-2); }
+.callout-label { color: var(--c); font-weight: 600; margin-right: var(--s-1); }
+.callout.info { --c: var(--blue); }
+.callout.warn { --c: var(--yellow); }
+.callout.risk { --c: var(--red); }
+.callout.decision { --c: var(--mauve); }
+
+/* Status chip: surface0 pill, coloured dot, text-coloured label */
+.chip { --c: var(--overlay2); display: inline-flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-3); border-radius: var(--r-pill); background: var(--surface0); color: var(--text); font-size: var(--fs-1); line-height: 1.4; white-space: nowrap; }
+.chip::before { content: ""; width: var(--s-2); height: var(--s-2); border-radius: var(--r-pill); background: var(--c); }
+.chip.ok { --c: var(--green); }
+.chip.warn { --c: var(--yellow); }
+.chip.risk { --c: var(--red); }
+.chip.info { --c: var(--blue); }
+.chip.decision { --c: var(--mauve); }
+.chip.neutral { --c: var(--overlay2); }
+
+/* Table: row hairlines only, no box, no verticals */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: var(--fs-2); font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: var(--s-3) var(--s-4); }
+th:first-child, td:first-child { padding-left: 0; }
+th:last-child, td:last-child { padding-right: 0; }
+th { font-size: var(--fs-1); font-weight: 600; color: var(--subtext0); }
+tr { border-bottom: var(--hairline); }
+tbody tr:last-child { border-bottom: 0; }
+
+/* Code block: crust, no border */
+.code { display: grid; gap: var(--s-2); }
+.code figcaption { font: var(--fs-1) / 1.4 var(--font-mono); color: var(--subtext0); }
+.code pre { background: var(--crust); border-radius: var(--r-2); padding: var(--s-4) var(--s-5); overflow-x: auto; font: var(--fs-2) / var(--lh-code) var(--font-mono); color: var(--text); tab-size: 2; }
+.code pre code { background: none; padding: 0; font-size: inherit; }
+.code .c { color: var(--subtext0); } /* comments: the only code colour */
+
+/* Key-value list */
+.kv { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: var(--s-3) var(--s-5); }
+.kv dt { color: var(--subtext0); }
+
+/* Cards: mantle fill, no border, 2 to 4 parallel items */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s-5); }
+.card { background: var(--mantle); border-radius: var(--r-2); padding: var(--s-5); display: grid; gap: var(--s-2); align-content: start; }
+.card h4, .decision h3 { font-size: var(--fs-4); }
+.card p { color: var(--subtext1); }
+
+/* Step list */
+.steps { list-style: none; padding: 0; counter-reset: step; gap: var(--s-4); }
+.steps li { counter-increment: step; display: grid; grid-template-columns: var(--s-5) 1fr; gap: var(--s-3); }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: var(--s-5); height: var(--s-5); margin-top: 2px; border-radius: var(--r-pill); background: var(--surface0); font: 600 var(--fs-1) / 1 var(--font-mono); color: var(--text); }
+
+/* Decision card */
+.decision { background: var(--mantle); border-radius: var(--r-2); padding: var(--s-5); display: grid; gap: var(--s-4); }
+.decision header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.decision-id { font: var(--fs-1) / 1 var(--font-mono); color: var(--subtext0); }
+.decision .chip { margin-left: auto; }
+.decisions { display: grid; gap: var(--s-5); }
+
+/* Native Archify HTML: ?embed=1 in the frame, ?present=1 in the caption. */
+.diagram { background: var(--mantle); border-radius: var(--r-3); padding: var(--s-5); display: grid; gap: var(--s-4); min-width: 0; }
+.frame { border-radius: var(--r-2); overflow: hidden; container-type: inline-size; }
+.frame iframe { display: block; width: 100%; border: 0; background: var(--base); height: calc((100cqw - 16px) * var(--h) / var(--w) + 16px); }
+.diagram figcaption { font-size: var(--fs-1); color: var(--subtext0); }
+.legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-size: var(--fs-1); color: var(--subtext1); }
+.legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.swatch { width: var(--s-3); height: var(--s-3); border-radius: var(--r-1); border: 1.5px solid var(--c); background: var(--base); }
+.line { width: var(--s-6); border-top: 1.5px solid var(--overlay2); }
+.line.async { border-top: 1.5px dashed var(--tier-async); }
+
+/* ==========================================================
+   5. Responsive, motion, print
+   ========================================================== */
+@media (max-width: 640px) {
+  :root { --gutter: var(--s-4); --header-offset: 140px; }
+  h2 { font-size: var(--fs-5); }
+  h3 { font-size: var(--fs-4); }
+  .lead { font-size: var(--fs-3); }
+  .kv { grid-template-columns: 1fr; gap: var(--s-1); }
+  .kv dd + dt { margin-top: var(--s-3); }
+  .diagram { padding: var(--s-4); }
+  .decision .chip { margin-left: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  [role="tab"] { transition: color 120ms ease; }
+  .language-switch { transition: background-color 120ms ease, border-color 120ms ease; }
+}
+@media print {
+  .topbar { position: static; }
+  .tabs { display: none; }
+  [role="tabpanel"][hidden] { display: grid; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="topbar-row">
+      <h1>Lộ trình học AWS: Developer Associate (DVA-C03)</h1>
+      <div class="topbar-meta">
+        <span>Cập nhật <time datetime="2026-12-09">9/12/2026</time></span>
+        <span class="chip info">Đang học</span>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Các phần của tài liệu">
+      <div role="tablist" aria-label="Các phần của tài liệu">
+        <button role="tab" id="tab-overview" aria-controls="overview" aria-selected="true">Tổng quan</button>
+        <button role="tab" id="tab-phases" aria-controls="phases" aria-selected="false" tabindex="-1">Lộ trình</button>
+        <button role="tab" id="tab-labs" aria-controls="labs" aria-selected="false" tabindex="-1">Danh sách lab</button>
+        <button role="tab" id="tab-env" aria-controls="env" aria-selected="false" tabindex="-1">Môi trường học</button>
+        <button role="tab" id="tab-exam" aria-controls="exam" aria-selected="false" tabindex="-1">Kỳ thi</button>
+        <button role="tab" id="tab-glossary" aria-controls="glossary" aria-selected="false" tabindex="-1">Thuật ngữ</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===================== Tổng quan ===================== -->
+  <section role="tabpanel" id="overview" aria-labelledby="tab-overview" tabindex="0">
+    <div class="panel-head">
+      <h2>Tổng quan</h2>
+      <p class="lead">Học AWS theo góc nhìn của dev: gọi dịch vụ AWS từ code, rồi deploy và vận hành nó. Cùng lúc đó chuẩn bị thi AWS Certified Developer Associate (DVA-C03). Phần lớn bài thực hành chạy trên AWS Emulator ở máy local, nên không tốn tiền.</p>
+    </div>
+
+    <section aria-labelledby="facts">
+      <h3 id="facts">Thông tin chính</h3>
+      <dl class="kv">
+        <dt>Mục tiêu</dt><dd>Dùng AWS trong ứng dụng thật và đậu DVA-C03</dd>
+        <dt>Cert tiếp theo</dt><dd>Solutions Architect Associate (SAA-C03), học sau DVA</dd>
+        <dt>Thời lượng ước tính</dt><dd>Khoảng 14 tuần, 6 đến 8 giờ mỗi tuần. Đây là ước tính, điều chỉnh theo tiến độ thực tế</dd>
+        <dt>Ngôn ngữ code</dt><dd>Node.js với <code>@aws-sdk/*</code> v3, kèm AWS CLI</dd>
+        <dt>Nơi làm lab</dt><dd><code>labs/aws-&lt;tên&gt;/</code> trong repo <code>infra</code></dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="principles">
+      <h3 id="principles">Cách học mỗi bài</h3>
+      <ol class="steps">
+        <li><div><strong>Lý thuyết</strong>: dịch vụ giải quyết vấn đề gì, các khái niệm chính, giới hạn quan trọng.</div></li>
+        <li><div><strong>CLI</strong>: tạo và thao tác tài nguyên bằng <code>aws</code>, đọc output JSON.</div></li>
+        <li><div><strong>Code</strong>: làm lại cùng việc đó bằng SDK Node.js.</div></li>
+        <li><div><strong>Cố ý làm hỏng</strong>: gây lỗi có chủ đích, đọc thông báo lỗi và hiểu nguyên nhân.</div></li>
+        <li><div><strong>Câu hỏi kiểu đề thi</strong>: 3 đến 5 câu tình huống, gắn với mã skill trong đề DVA-C03.</div></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="domains">
+      <h3 id="domains">Bốn phần của đề thi</h3>
+      <div class="grid">
+        <article class="card">
+          <h4>1. Phát triển với dịch vụ AWS: 30%</h4>
+          <p>SDK, Lambda, kho dữ liệu, kiến trúc hướng sự kiện, tích hợp dịch vụ AI.</p>
+        </article>
+        <article class="card">
+          <h4>2. Bảo mật: 26%</h4>
+          <p>IAM, STS, Cognito, presigned URL, KMS, Secrets Manager, rủi ro khi dùng AI.</p>
+        </article>
+        <article class="card">
+          <h4>3. Test và deploy: 22%</h4>
+          <p>SAM, CloudFormation, container, CodePipeline, chiến lược triển khai, rollback.</p>
+        </article>
+        <article class="card">
+          <h4>4. Xử lý sự cố và tối ưu: 22%</h4>
+          <p>CloudWatch, X-Ray, log có cấu trúc, concurrency, cache.</p>
+        </article>
+      </div>
+    </section>
+
+    <div class="callout info" role="note">
+      <p><span class="callout-label">Lưu ý</span>DVA-C02 đã ngừng thi từ 30/11/2026. Tài liệu và khoá học cũ trên mạng phần lớn là cho C02, nên khi dùng cần đối chiếu với đề cương C03 ở tab <a href="#exam">Kỳ thi</a>.</p>
+    </div>
+  </section>
+
+  <!-- ===================== Lộ trình ===================== -->
+  <section role="tabpanel" id="phases" aria-labelledby="tab-phases" tabindex="0" hidden>
+    <div class="panel-head">
+      <h2>Lộ trình</h2>
+      <p class="lead">Chín giai đoạn, đi từ cách code gọi AWS tới deploy và vận hành. Mỗi giai đoạn dựa trên giai đoạn trước, nên học theo thứ tự.</p>
+    </div>
+
+    <section aria-labelledby="phase-list">
+      <h3 id="phase-list">Các giai đoạn</h3>
+      <div class="grid">
+        <article class="card">
+          <h4>Giai đoạn 0: Nền tảng</h4>
+          <p>Tuần 1. Cách code của bạn nói chuyện với AWS: credentials, region, IAM. Mọi bài sau đều dựa trên phần này.</p>
+          <p>Lab: <code>aws-basics</code>, <code>aws-iam</code></p>
+        </article>
+        <article class="card">
+          <h4>Giai đoạn 1: Lưu trữ dữ liệu</h4>
+          <p>Tuần 2 đến 3. S3 cho file, DynamoDB cho dữ liệu dạng key-value. Đây là 2 dịch vụ xuất hiện nhiều nhất trong đề.</p>
+          <p>Lab: <code>aws-s3</code>, <code>aws-dynamodb</code></p>
+        </article>
+        <article class="card">
+          <h4>Giai đoạn 2: Bất đồng bộ và sự kiện</h4>
+          <p>Tuần 4 đến 5. Tách các phần của hệ thống bằng queue, topic và event bus.</p>
+          <p>Lab: <code>aws-sqs</code>, <code>aws-sns-eventbridge</code>, <code>aws-kinesis</code></p>
+        </article>
+        <article class="card">
+          <h4>Giai đoạn 3: Serverless</h4>
+          <p>Tuần 6 đến 7. Lambda, API Gateway, Step Functions: chạy code mà không quản lý server.</p>
+          <p>Lab: <code>aws-lambda</code>, <code>aws-api-gateway</code>, <code>aws-step-functions</code></p>
+        </article>
+        <article class="card">
+          <h4>Giai đoạn 4: Bảo mật dữ liệu</h4>
+          <p>Tuần 8. Mã hoá, quản lý secret, đăng nhập người dùng.</p>
+          <p>Lab: <code>aws-kms-secrets</code>, <code>aws-cognito</code></p>
+        </article>
+        <article class="card">
+          <h4>Giai đoạn 5: Đóng gói và deploy</h4>
+          <p>Tuần 9 đến 10. Hạ tầng bằng code, container, CI/CD. Bắt đầu dùng tài khoản AWS thật.</p>
+          <p>Lab: <code>aws-iac-sam</code>, <code>aws-containers</code>, <code>aws-cicd</code></p>
+        </article>
+        <article class="card">
+          <h4>Giai đoạn 6: Giám sát và tối ưu</h4>
+          <p>Tuần 11. Log, metric, trace, cache, concurrency.</p>
+          <p>Lab: <code>aws-observability</code>, <code>aws-caching</code></p>
+        </article>
+        <article class="card">
+          <h4>Giai đoạn 7: Dịch vụ AI</h4>
+          <p>Tuần 12. Phần mới của DVA-C03: tích hợp và bảo mật khi dùng dịch vụ AI.</p>
+          <p>Lab: <code>aws-bedrock</code></p>
+        </article>
+        <article class="card">
+          <h4>Giai đoạn 8: Tổng hợp và ôn thi</h4>
+          <p>Tuần 13 đến 14. Một dự án ghép mọi thứ, sau đó luyện đề.</p>
+          <p>Lab: <code>aws-capstone</code>, đề luyện tập</p>
+        </article>
+      </div>
+    </section>
+
+    <div class="callout decision" role="note">
+      <p><span class="callout-label">Quyết định</span>Học DVA-C03 trước, SAA-C03 sau, bỏ qua Cloud Practitioner. DVA hỏi đúng những việc dev làm hằng ngày, và khoảng một nửa dịch vụ trùng với SAA.</p>
+    </div>
+  </section>
+
+  <!-- ===================== Danh sách lab ===================== -->
+  <section role="tabpanel" id="labs" aria-labelledby="tab-labs" tabindex="0" hidden>
+    <div class="panel-head">
+      <h2>Danh sách lab</h2>
+      <p class="lead">Mỗi lab là một thư mục trong <code>labs/</code>, có README theo quy ước Goal, Prerequisites, Run, Clean up. Cột Skill là mã kỹ năng trong đề cương DVA-C03 mà lab bao phủ.</p>
+    </div>
+
+    <section aria-labelledby="lab-table">
+      <h3 id="lab-table">Bảng lab</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">GĐ</th><th scope="col">Lab</th><th scope="col">Học gì</th><th scope="col">Dịch vụ</th><th scope="col">Chạy trên</th><th scope="col">Skill</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>0</td><td><code>labs/aws-basics</code></td><td>CLI và SDK tìm credentials, region, endpoint theo thứ tự nào; đọc ARN; gọi API có ký SigV4</td><td>STS, CLI, SDK</td><td><span class="chip ok">Emulator</span></td><td>2.1.3, 2.1.5</td></tr>
+            <tr><td>0</td><td><code>labs/aws-iam</code></td><td>Viết policy JSON, phân biệt policy gắn vào user/role và policy gắn vào tài nguyên; assume role bằng STS</td><td>IAM, STS</td><td><span class="chip info">Cả hai</span></td><td>2.1.2, 2.1.6, 2.1.7</td></tr>
+            <tr><td>1</td><td><code>labs/aws-s3</code></td><td>Bucket, object, prefix; presigned URL; lifecycle; mã hoá SSE; S3 Event Notifications</td><td>S3</td><td><span class="chip ok">Emulator</span></td><td>1.3.1, 2.1.4, 2.2.1</td></tr>
+            <tr><td>1</td><td><code>labs/aws-dynamodb</code></td><td>Chọn partition key, sort key, GSI/LSI; query và scan; strongly consistent read; TTL; ghi có điều kiện</td><td>DynamoDB</td><td><span class="chip ok">Emulator</span></td><td>1.3.2, 1.3.4</td></tr>
+            <tr><td>2</td><td><code>labs/aws-sqs</code></td><td>Visibility timeout, long polling, dead-letter queue, hàng đợi FIFO; lý do message bị xử lý 2 lần</td><td>SQS</td><td><span class="chip ok">Emulator</span></td><td>1.1.1, 1.1.3, 4.3.3</td></tr>
+            <tr><td>2</td><td><code>labs/aws-sns-eventbridge</code></td><td>Fan-out một sự kiện ra nhiều SQS queue; filter policy; rule của EventBridge</td><td>SNS, EventBridge</td><td><span class="chip ok">Emulator</span></td><td>1.1.2, 1.1.8</td></tr>
+            <tr><td>2</td><td><code>labs/aws-kinesis</code></td><td>Dữ liệu dạng stream: shard, partition key, khác SQS ở điểm nào</td><td>Kinesis, Data Firehose</td><td><span class="chip ok">Emulator</span></td><td>1.1.6</td></tr>
+            <tr><td>3</td><td><code>labs/aws-lambda</code></td><td>Handler, biến môi trường, memory, timeout, concurrency; event source mapping; destinations; version và alias</td><td>Lambda</td><td><span class="chip info">Cả hai</span></td><td>1.2.1 đến 1.2.4</td></tr>
+            <tr><td>3</td><td><code>labs/aws-api-gateway</code></td><td>REST và HTTP API; stage; validate request; Lambda proxy; mock API</td><td>API Gateway</td><td><span class="chip info">Cả hai</span></td><td>1.1.4, 3.1.5, 3.2.2</td></tr>
+            <tr><td>3</td><td><code>labs/aws-step-functions</code></td><td>Điều phối nhiều bước, retry có backoff, xử lý lỗi</td><td>Step Functions</td><td><span class="chip ok">Emulator</span></td><td>1.1.3</td></tr>
+            <tr><td>4</td><td><code>labs/aws-kms-secrets</code></td><td>Envelope encryption bằng KMS; Secrets Manager và Parameter Store khác nhau ở đâu; AppConfig</td><td>KMS, Secrets Manager, SSM, AppConfig</td><td><span class="chip ok">Emulator</span></td><td>2.2.3, 2.2.4, 2.2.7, 3.1.4</td></tr>
+            <tr><td>4</td><td><code>labs/aws-cognito</code></td><td>User pool (đăng nhập) và identity pool (đổi token lấy quyền AWS); JWT</td><td>Cognito</td><td><span class="chip info">Cả hai</span></td><td>2.1.1</td></tr>
+            <tr><td>5</td><td><code>labs/aws-iac-sam</code></td><td>CloudFormation và SAM template; deploy, rollback; test Lambda bằng sự kiện JSON</td><td>CloudFormation, SAM, CDK</td><td><span class="chip info">Cả hai</span></td><td>3.2.1, 3.2.3, 3.3.3, 3.3.7</td></tr>
+            <tr><td>5</td><td><code>labs/aws-containers</code></td><td>Build image, đẩy lên ECR, chạy trên ECS Fargate; tag và lifecycle policy</td><td>ECR, ECS, Fargate</td><td><span class="chip warn">AWS thật</span></td><td>3.1.2, 3.3.2</td></tr>
+            <tr><td>5</td><td><code>labs/aws-cicd</code></td><td>CodeBuild, CodeDeploy, CodePipeline; triển khai blue/green, canary, rolling</td><td>CodeBuild, CodeDeploy, CodePipeline</td><td><span class="chip warn">AWS thật</span></td><td>3.3.4 đến 3.3.6</td></tr>
+            <tr><td>6</td><td><code>labs/aws-observability</code></td><td>Log có cấu trúc, custom metric, Logs Insights, alarm, trace bằng X-Ray</td><td>CloudWatch, X-Ray</td><td><span class="chip warn">AWS thật</span></td><td>4.1.2, 4.1.3, 4.2.1 đến 4.2.4</td></tr>
+            <tr><td>6</td><td><code>labs/aws-caching</code></td><td>Chọn cache: ElastiCache, DAX, CloudFront; provisioned concurrency</td><td>ElastiCache, DAX, CloudFront</td><td><span class="chip info">Cả hai</span></td><td>1.3.3, 4.3.1, 4.3.4</td></tr>
+            <tr><td>7</td><td><code>labs/aws-bedrock</code></td><td>Gọi model qua Bedrock từ code; guardrails; ẩn PII; giữ dữ liệu riêng tư khi gửi sang dịch vụ AI</td><td>Bedrock</td><td><span class="chip warn">AWS thật</span></td><td>1.1.10, 2.3.1 đến 2.3.5</td></tr>
+            <tr><td>8</td><td><code>labs/aws-capstone</code></td><td>Ghép S3, SQS, Lambda, DynamoDB thành luồng xử lý ảnh, deploy bằng SAM, có log và alarm</td><td>Nhiều dịch vụ</td><td><span class="chip info">Cả hai</span></td><td>Tổng hợp</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="callout info" role="note">
+      <p><span class="callout-label">Bắt đầu</span>Lab tiếp theo là <code>labs/aws-basics</code>. Cột "Chạy trên" là dự kiến; mỗi lab sẽ kiểm chứng lại trên emulator trước khi chốt.</p>
+    </div>
+  </section>
+
+  <!-- ===================== Môi trường học ===================== -->
+  <section role="tabpanel" id="env" aria-labelledby="tab-env" tabindex="0" hidden>
+    <div class="panel-head">
+      <h2>Môi trường học</h2>
+      <p class="lead">Ưu tiên AWS Emulator vì miễn phí và có thể làm hỏng thoải mái. Chỉ dùng tài khoản AWS thật cho những phần emulator không mô phỏng được, và luôn có cảnh báo chi phí.</p>
+    </div>
+
+    <section aria-labelledby="env-compare">
+      <h3 id="env-compare">So sánh</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Tiêu chí</th><th scope="col">AWS Emulator</th><th scope="col">Tài khoản AWS thật</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Chi phí</td><td>Miễn phí</td><td>Free Tier rồi trả theo dùng</td></tr>
+            <tr><td>Dữ liệu</td><td>Trong RAM, tắt là mất</td><td>Lưu đến khi bạn xoá</td></tr>
+            <tr><td>Độ giống AWS</td><td>Sát nhất ở control plane (tạo, xem, xoá tài nguyên). Data plane và hỗ trợ IaC tuỳ dịch vụ</td><td>Chính là AWS</td></tr>
+            <tr><td>Bảo mật, IAM</td><td>AWS khuyến cáo không dùng để kiểm thử bảo mật</td><td>Kiểm tra quyền thật</td></tr>
+            <tr><td>Giám sát</td><td>Có API CloudWatch, X-Ray nhưng không có console để xem</td><td>Console, dashboard, alarm thật</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="env-emulator">
+      <h3 id="env-emulator">Dùng emulator</h3>
+      <figure class="code">
+        <figcaption>Từ thư mục gốc repo infra</figcaption>
+<pre><code>emulators/aws/emulator.sh start
+source emulators/aws/env.sh
+aws sts get-caller-identity   <span class="c"># Account phải là 000000000000</span></code></pre>
+      </figure>
+      <p>Đã kiểm tra ngày 9/12/2026: API danh sách của Lambda, API Gateway, EventBridge, Step Functions, SNS, SQS, Kinesis, KMS, Secrets Manager, SSM, AppConfig, Cognito, IAM, CloudFormation, ECR, ECS, CloudWatch, Logs, X-Ray, ElastiCache, RDS đều phản hồi. Mức hỗ trợ chi tiết (ví dụ Lambda có thực sự chạy code không) sẽ được kiểm chứng trong từng lab.</p>
+    </section>
+
+    <section aria-labelledby="env-real">
+      <h3 id="env-real">Chuẩn bị tài khoản thật (từ giai đoạn 5)</h3>
+      <ol class="steps">
+        <li><div><strong>Bạn</strong> tạo tài khoản AWS và bật MFA cho tài khoản root, sau đó không dùng root nữa.</div></li>
+        <li><div><strong>Bạn</strong> tạo user hằng ngày qua IAM Identity Center, đăng nhập CLI bằng <code>aws sso login</code>.</div></li>
+        <li><div><strong>Bạn</strong> đặt AWS Budgets ở mức thấp kèm email cảnh báo, trước khi tạo bất kỳ tài nguyên nào.</div></li>
+        <li><div><strong>Mỗi lab</strong> kết thúc bằng bước Clean up để xoá tài nguyên đã tạo.</div></li>
+      </ol>
+    </section>
+
+    <div class="callout risk" role="note">
+      <p><span class="callout-label">Rủi ro</span>Máy bạn có <code>~/.aws/credentials</code> thật. Nếu quên <code>source emulators/aws/env.sh</code>, lệnh sẽ chạy trên AWS thật. Luôn kiểm tra bằng <code>aws sts get-caller-identity</code> trước khi tạo tài nguyên.</p>
+    </div>
+  </section>
+
+  <!-- ===================== Kỳ thi ===================== -->
+  <section role="tabpanel" id="exam" aria-labelledby="tab-exam" tabindex="0" hidden>
+    <div class="panel-head">
+      <h2>Kỳ thi</h2>
+      <p class="lead">Thông tin lấy từ đề cương chính thức DVA-C03 của AWS. Thời lượng, giá và cách đăng ký xem trực tiếp trên trang đăng ký thi vì có thể thay đổi.</p>
+    </div>
+
+    <section aria-labelledby="exam-facts">
+      <h3 id="exam-facts">Định dạng</h3>
+      <dl class="kv">
+        <dt>Số câu</dt><dd>65 câu: 50 câu tính điểm, 15 câu thử nghiệm không tính điểm và không được đánh dấu</dd>
+        <dt>Loại câu</dt><dd>Một đáp án đúng trong 4, hoặc chọn nhiều đáp án đúng trong từ 5 lựa chọn trở lên</dd>
+        <dt>Điểm đậu</dt><dd>720 trên thang 100 đến 1000; chỉ cần đạt tổng, không cần đạt từng phần</dd>
+        <dt>Bỏ trống</dt><dd>Tính là sai, đoán không bị trừ điểm, nên đừng bỏ trống câu nào</dd>
+        <dt>Đối tượng</dt><dd>Dev có từ 1 năm kinh nghiệm phát triển ứng dụng trên AWS</dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="exam-new">
+      <h3 id="exam-new">Điểm mới so với C02</h3>
+      <ul>
+        <li>Thêm Task 2.3: rủi ro bảo mật khi tích hợp dịch vụ AI (lọc input và output, ẩn PII, bảo vệ log, phân quyền cho AI agent).</li>
+        <li>Thêm dùng công cụ AI để viết code, sinh test, hỗ trợ CI/CD và phân tích lỗi.</li>
+        <li>Thêm presigned URL (S3, CloudFront), container image và ECR, ECS/EKS/Fargate.</li>
+        <li>Tỷ trọng phần 4 tăng từ 18% lên 22%; phần 1 giảm từ 32% xuống 30%.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="exam-out">
+      <h3 id="exam-out">Ngoài phạm vi</h3>
+      <p>Đề không yêu cầu thiết kế kiến trúc phân tán, thiết kế pipeline CI/CD, quản trị IAM user và group, quản trị server, thiết kế mạng. Những phần này thuộc SAA-C03 hoặc cert khác.</p>
+    </section>
+
+    <section aria-labelledby="exam-prep">
+      <h3 id="exam-prep">Ôn thi (giai đoạn 8)</h3>
+      <ol class="steps">
+        <li><div><strong>Bạn</strong> làm Exam Prep Plan DVA-C03 trên AWS Skill Builder.</div></li>
+        <li><div><strong>Bạn</strong> làm đề luyện tập chính thức, ghi lại từng câu sai kèm mã skill.</div></li>
+        <li><div><strong>Bạn</strong> làm lại lab ứng với những skill sai nhiều nhất.</div></li>
+        <li><div><strong>Bạn</strong> đăng ký thi khi đề luyện tập đạt ổn định trên mức đậu.</div></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="exam-links">
+      <h3 id="exam-links">Nguồn chính thức</h3>
+      <ul>
+        <li><a href="https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03.html">Đề cương DVA-C03</a></li>
+        <li><a href="https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/dva-03-in-scope-services.html">Danh sách dịch vụ trong phạm vi thi</a></li>
+        <li><a href="https://skillbuilder.aws/category/exam-prep/developer-associate-DVA-C03">Exam Prep Plan trên Skill Builder</a></li>
+        <li><a href="https://docs.aws.amazon.com/emulator/latest/userguide/what-is-service.html">Hướng dẫn AWS Emulator</a></li>
+      </ul>
+    </section>
+  </section>
+
+  <!-- ===================== Thuật ngữ ===================== -->
+  <section role="tabpanel" id="glossary" aria-labelledby="tab-glossary" tabindex="0" hidden>
+    <div class="panel-head">
+      <h2>Thuật ngữ</h2>
+      <p class="lead">Các thuật ngữ gặp ngay từ những bài đầu. Bảng này sẽ được bổ sung dần theo từng lab.</p>
+    </div>
+
+    <section aria-labelledby="terms">
+      <h3 id="terms">Thuật ngữ cơ bản</h3>
+      <dl class="kv">
+        <dt>ARN</dt><dd>Tên định danh duy nhất của một tài nguyên AWS, ví dụ <code>arn:aws:s3:::learn-bucket</code></dd>
+        <dt>Region</dt><dd>Một vùng địa lý chứa nhiều data center, ví dụ <code>us-east-1</code>; phần lớn tài nguyên thuộc về một region</dd>
+        <dt>IAM principal</dt><dd>Thực thể gọi API: user, role hoặc dịch vụ AWS</dd>
+        <dt>IAM role</dt><dd>Danh tính không có mật khẩu cố định; ai được phép thì "assume" để nhận credentials tạm thời từ STS</dd>
+        <dt>SigV4</dt><dd>Cách ký mỗi request bằng secret key để AWS xác thực người gửi</dd>
+        <dt>Control plane</dt><dd>API quản lý tài nguyên: tạo, xem, sửa, xoá, liệt kê</dd>
+        <dt>Data plane</dt><dd>API làm việc chính của dịch vụ, ví dụ đọc và ghi object trong S3</dd>
+        <dt>DLQ</dt><dd>Dead-letter queue: nơi chứa message xử lý lỗi quá số lần cho phép</dd>
+        <dt>Free Tier</dt><dd>Mức dùng miễn phí cho tài khoản mới; điều kiện thay đổi theo thời gian, xem trang chính thức của AWS</dd>
+      </dl>
+    </section>
+  </section>
+
+</main>
+
+<script type="application/json" id="doc-translations">
+{}
+</script>
+
+
+<script id="doc-language-controller">
+/* Translations are authored with the document; switching languages never needs a network request. */
+(() => {
+  const selector = document.getElementById("doc-language");
+  if (!selector || selector.options.length < 2) return;
+  const translations = JSON.parse(document.getElementById("doc-translations").textContent);
+  const fallback = document.documentElement.lang;
+  const languages = [...selector.options].map(option => option.value);
+  const key = "frappe-docs:" + location.pathname + ":language";
+  const content = [...document.querySelectorAll("[data-i18n]")].map(element => ({
+    element, key: element.dataset.i18n, original: element.innerHTML
+  }));
+  const labels = [...document.querySelectorAll("[data-i18n-aria-label]")].map(element => ({
+    element, key: element.dataset.i18nAriaLabel, original: element.getAttribute("aria-label")
+  }));
+
+  function applyLanguage(language) {
+    if (!languages.includes(language)) language = fallback;
+    const messages = translations[language] || {};
+    content.forEach(({ element, key, original }) => {
+      element.innerHTML = Object.hasOwn(messages, key) ? messages[key] : original;
+    });
+    labels.forEach(({ element, key, original }) => {
+      element.setAttribute("aria-label", Object.hasOwn(messages, key) ? messages[key] : original);
+    });
+    document.documentElement.lang = language;
+    document.title = document.querySelector("h1").textContent;
+    selector.value = language;
+    try { localStorage.setItem(key, language); } catch (e) {}
+  }
+
+  selector.addEventListener("change", () => applyLanguage(selector.value));
+  let language = fallback;
+  try { language = localStorage.getItem(key) || fallback; } catch (e) {}
+  applyLanguage(language);
+  selector.hidden = false;
+})();
+</script>
+
+<script>
+/* Tabs: ARIA, arrow keys, hash deep links, last tab remembered */
+(() => {
+  document.documentElement.classList.add("js");
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const panels = tabs.map(t => document.getElementById(t.getAttribute("aria-controls")));
+  const key = "frappe-docs:" + location.pathname;
+  const save = id => { try { localStorage.setItem(key, id); } catch (e) {} };
+  const load = () => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+
+  function select(i, { focus = false, hash = true } = {}) {
+    tabs.forEach((t, j) => {
+      const on = j === i;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      panels[j].hidden = !on;
+    });
+    if (focus) tabs[i].focus();
+    tabs[i].scrollIntoView({ block: "nearest", inline: "nearest" });
+    save(panels[i].id);
+    if (hash && location.hash !== "#" + panels[i].id) history.replaceState(null, "", "#" + panels[i].id);
+  }
+
+  function fromHash() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const el = id && document.getElementById(id);
+    if (!el) return false;
+    const i = panels.findIndex(p => p === el || p.contains(el));
+    if (i < 0) return false;
+    select(i, { hash: false });
+    if (el === panels[i]) window.scrollTo(0, 0); else el.scrollIntoView();
+    return true;
+  }
+
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => { select(i); window.scrollTo(0, 0); });
+    t.addEventListener("keydown", e => {
+      const last = tabs.length - 1;
+      const next = { ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i === 0 ? last : i - 1, Home: 0, End: last }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      select(next, { focus: true });
+    });
+  });
+
+  window.addEventListener("hashchange", fromHash);
+  if (!fromHash()) {
+    const i = panels.findIndex(p => p.id === load());
+    select(i < 0 ? 0 : i, { hash: false });
+  }
+})();
+</script>
+</body>
+</html>

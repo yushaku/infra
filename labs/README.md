@@ -1,5 +1,7 @@
 # Labs
 
+AWS learning roadmap (Developer Associate DVA-C03): [aws-roadmap.html](aws-roadmap.html).
+
 One folder per lab, named `<topic>-<name>` (for example `terraform-docker`, `aws-s3-basics`).
 
 Each lab has a `README.md` with:
