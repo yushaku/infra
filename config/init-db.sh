@@ -1,4 +1,5 @@
-#! /bin/sh
+#!/bin/sh
+set -eu
 
-psql -v --username "${POSTGRES_USER}" -c "CREATE DATABASE ${DB_MAIN};"
-psql -v --username "${POSTGRES_USER}" -c "CREATE DATABASE ${DB_TEST};"
+createdb --username "$POSTGRES_USER" "$POSTGRES_DB_MAIN"
+createdb --username "$POSTGRES_USER" "$POSTGRES_DB_TEST"
