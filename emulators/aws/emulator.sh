@@ -5,8 +5,10 @@ set -eu
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 IMAGE=aws-emulator:local
-NAME=aws-emulator
 PORT="${AWS_EMULATOR_PORT:-9297}"
+# Extra instances on other ports get their own container name.
+NAME=aws-emulator
+[ "$PORT" = 9297 ] || NAME="aws-emulator-$PORT"
 
 case "$(uname -m)" in
   arm64 | aarch64) ARCH=aarch64 ;;
