@@ -1,0 +1,13 @@
+<!doctype html>
+<html>
+  <body>
+    <h1>Terraform Lab (local)</h1>
+    <p id="out">loading...</p>
+    <script>
+      fetch("/api/hello")
+        .then((r) => r.json())
+        .then((d) => { out.textContent = d.message + " (host: " + d.host + ")"; })
+        .catch((e) => { out.textContent = "API error: " + e; });
+    </script>
+  </body>
+</html>
