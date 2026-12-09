@@ -1,0 +1,11 @@
+{
+  "name": "aws-basics",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "who": "node who.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sts": "^3.1186.0"
+  }
+}
