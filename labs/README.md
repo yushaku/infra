@@ -13,4 +13,5 @@ Each lab has a `README.md` with:
 | Lab | Goal |
 | --- | --- |
 | [aws-basics](aws-basics/README.md) | How the AWS CLI and SDK resolve credentials, region and endpoint; ARNs; SigV4 errors |
+| [aws-iam](aws-iam/README.md) | IAM policies, explicit deny, resource policies, roles and AssumeRole |
 | [terraform-docker](terraform-docker/README.md) | Terraform basics with the Docker provider: images, networks, containers |

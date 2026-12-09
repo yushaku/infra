@@ -465,7 +465,7 @@ tbody tr:last-child { border-bottom: 0; }
             <tr><td>Chi phí</td><td>Miễn phí</td><td>Free Tier rồi trả theo dùng</td></tr>
             <tr><td>Dữ liệu</td><td>Trong RAM, tắt là mất</td><td>Lưu đến khi bạn xoá</td></tr>
             <tr><td>Độ giống AWS</td><td>Sát nhất ở control plane (tạo, xem, xoá tài nguyên). Data plane và hỗ trợ IaC tuỳ dịch vụ</td><td>Chính là AWS</td></tr>
-            <tr><td>Bảo mật, IAM</td><td>AWS khuyến cáo không dùng để kiểm thử bảo mật</td><td>Kiểm tra quyền thật</td></tr>
+            <tr><td>Bảo mật, IAM</td><td>Chặn quyền theo identity policy, bucket policy, trust policy (đã kiểm tra ở <code>aws-iam</code>). Có sai khác nhỏ, ví dụ trust <code>:root</code>. AWS khuyến cáo không dùng để kiểm thử bảo mật</td><td>Kiểm tra quyền thật</td></tr>
             <tr><td>Giám sát</td><td>Có API CloudWatch, X-Ray nhưng không có console để xem</td><td>Console, dashboard, alarm thật</td></tr>
           </tbody>
         </table>
