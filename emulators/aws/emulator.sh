@@ -1,9 +1,9 @@
 #!/bin/sh
 # Build and run the official AWS Emulator (https://github.com/aws/aws-emulator).
-# Usage: scripts/aws-emulator.sh build|start|stop|logs
+# Usage: emulators/aws/emulator.sh build|start|stop|logs
 set -eu
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DIR="$(cd "$(dirname "$0")" && pwd)"
 IMAGE=aws-emulator:local
 NAME=aws-emulator
 PORT="${AWS_EMULATOR_PORT:-9297}"
@@ -15,7 +15,7 @@ esac
 
 case "${1:-}" in
   build)
-    docker build --build-arg EMULATOR_ARCH="$ARCH" -t "$IMAGE" "$ROOT/config/aws-emulator"
+    docker build --build-arg EMULATOR_ARCH="$ARCH" -t "$IMAGE" "$DIR"
     ;;
   start)
     docker image inspect "$IMAGE" >/dev/null 2>&1 || "$0" build
@@ -34,7 +34,7 @@ case "${1:-}" in
       sleep 1
     done
     echo "AWS Emulator ready on https://127.0.0.1:$PORT"
-    echo "Next: source scripts/aws-emulator-env.sh"
+    echo "Next: source emulators/aws/env.sh"
     ;;
   stop)
     # State is in memory: stopping deletes every emulated resource.

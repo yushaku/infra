@@ -1,5 +1,5 @@
 # Point the AWS CLI/SDKs in the current shell at the local AWS Emulator.
-# Usage: source scripts/aws-emulator-env.sh
+# Usage: source emulators/aws/env.sh
 # Undo:  open a new shell (real AWS settings are not restored here).
 
 AWS_EMULATOR_PORT="${AWS_EMULATOR_PORT:-9297}"
@@ -7,7 +7,7 @@ _aws_emulator_dir="$HOME/.aws/emulator/$AWS_EMULATOR_PORT"
 
 if [ ! -f "$_aws_emulator_dir/emulator_credentials" ]; then
   echo "AWS Emulator files not found in $_aws_emulator_dir." >&2
-  echo "Start it first: scripts/aws-emulator.sh start" >&2
+  echo "Start it first: emulators/aws/emulator.sh start" >&2
   unset _aws_emulator_dir
   return 1 2>/dev/null || exit 1
 fi
