@@ -1,17 +1,4 @@
 services:
-  # nginx:
-  #   image: nginx:1.20
-  #   container_name: nginx
-  #   restart: unless-stopped
-  #   ports:
-  #     - 80:80
-  #     - 443:443
-  #   volumes:
-  #     - ./.docker/nginx/nginx_log:/var/log/nginx
-  #     - ./config/nginx/default.conf:/etc/nginx/conf.d/default.conf
-  #   networks:
-  #     - common
-
   redis:
     image: redis:7.0-alpine
     container_name: redis
@@ -31,147 +18,81 @@ services:
     networks:
       - common
 
-  # redis-insight:
-  #   container_name: redis-ui
-  #   image: redis/redisinsight:2.52.0-amd64
-  #   ports:
-  #     - "5540:5540"
-  #   environment:
-  #     - REDIS_HOSTS=redis
-  #   volumes:
-  #     - .docker/redis-insight:/data
-  #   networks:
-  #     - common
-
-  # dragonfly:
-  #   container_name: dragonfly
-  #   image: "docker.dragonflydb.io/dragonflydb/dragonfly"
-  #   ulimits:
-  #     memlock: -1
-  #   ports:
-  #     - "6379:6379"
-  #   # For better performance, consider `host` mode instead `port` to avoid docker NAT.
-  #   # `host` mode is NOT currently supported in Swarm Mode.
-  #   # https://docs.docker.com/compose/compose-file/compose-file-v3/#network_mode
-  #   # network_mode: "host"
-  #   volumes:
-  #     - .docker/dragonfly:/data
-  #   networks:
-  #     - common
-
-  minio:
-    image: quay.io/minio/minio:latest
-    container_name: minio
-    command: server /data --console-address ":9001"
+  rustfs:
+    image: ${RUSTFS_IMAGE:-rustfs/rustfs:1.0.7}
+    container_name: rustfs
     restart: unless-stopped
     ports:
-      - "${MINIO_API_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "${RUSTFS_API_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
+      # The entrypoint creates the buckets in buckets.json once the server is ready.
+      RUSTFS_BOOTSTRAP_ENDPOINT: http://127.0.0.1:9000
     volumes:
-      - ./.docker/minio:/data
+      # Named volume: the image runs as UID/GID 10001 and does not chown mounts.
+      - rustfs-data:/data
+      - ./config/rustfs:/etc/rustfs/bootstrap:ro
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
     networks:
       - common
-
-  minio-init:
-    image: quay.io/minio/mc:latest
-    container_name: minio-init
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: /bin/sh
-    command:
-      - -c
-      - >-
-        mc alias set local http://minio:9000
-        "${MINIO_ROOT_USER:-minioadmin}"
-        "${MINIO_ROOT_PASSWORD:-minioadmin}" &&
-        mc mb --ignore-existing local/${MINIO_BUCKET:-app}
-    networks:
-      - common
-
-  # nats:
-  #   image: nats:2.9-alpine
-  #   container_name: nats
-  #   restart: unless-stopped
-  #   ports:
-  #     - 8222:8222
-  #     - 4222:4222
-  #   networks:
-  #     - common
 
   postgres:
     image: postgres:18-alpine
     container_name: postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASS}
-      POSTGRES_DB_MAIN: ${DB_MAIN}
-      POSTGRES_DB_TEST: ${DB_TEST}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS:-postgres}
+      POSTGRES_DB_MAIN: ${DB_MAIN:-app_main}
+      POSTGRES_DB_TEST: ${DB_TEST:-app_test}
     ports:
-      - 127.0.0.1:${DB_PORT}:5432
+      - 127.0.0.1:${DB_PORT:-5432}:5432
     volumes:
       - ./.docker/postgres/data:/var/lib/postgresql/data
       - ./config/init-db.sh:/docker-entrypoint-initdb.d/init.sh:ro
     networks:
       - common
 
-  # pgadmin:
-  #   image: dpage/pgadmin4:8.5
-  #   container_name: pgadmin
-  #   environment:
-  #     PGADMIN_DEFAULT_EMAIL: admin@gmail.com
-  #     PGADMIN_DEFAULT_PASSWORD: admin
-  #   ports:
-  #     - 15432:80
-  #   # volumes:
-  #   #   - ./.docker/pgadmin:/var/lib/pgadmin
-  #   networks:
-  #     - common
+  mongodb:
+    image: ${MONGO_IMAGE:-mongo:9.0}
+    container_name: mongodb
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:${MONGO_PORT:-27017}:27017
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-mongo}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASS:-mongo}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-app}
+    volumes:
+      - ./.docker/mongodb:/data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --host 127.0.0.1
+          --username "$$MONGO_INITDB_ROOT_USERNAME"
+          --password "$$MONGO_INITDB_ROOT_PASSWORD"
+          --authenticationDatabase admin --eval "db.adminCommand('ping').ok"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - common
 
-  # zookeeper:
-  #   container_name: zookeeper
-  #   image: confluentinc/cp-zookeeper:latest
-  #   environment:
-  #     ZOOKEEPER_CLIENT_PORT: 2181
-  #     ZOOKEEPER_TICK_TIME: 2000
-  #   ports:
-  #     - 22181:2181
-
-  # kafka:
-  #   container_name: kafka
-  #   image: confluentinc/cp-kafka:latest
-  #   depends_on:
-  #     - zookeeper
-  #   ports:
-  #     - 29092:29092
-  #   environment:
-  #     KAFKA_BROKER_ID: 1
-  #     KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-  #     KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
-  #     KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-  #     KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-  #     KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-
-  # mongodb:
-  #   container_name: mongo_db
-  #   image: mongo:6.0.2-focal
-  #   ports:
-  #     - ${MONGO_PORT:-5433}:5433
-  #   volumes:
-  #     - .docker/mongodb:/data/db
-  #   environment:
-  #     - MONGO_NAME=$MONGO_NAME
-  #   networks:
-  #     - common
+volumes:
+  rustfs-data:
 
 networks:
   common:
