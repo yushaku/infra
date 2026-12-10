@@ -1,0 +1,148 @@
+{
+  "orders": [
+    {
+      "PutRequest": {
+        "Item": {
+          "customerId": {
+            "S": "c1"
+          },
+          "orderId": {
+            "S": "2026-11-03#A001"
+          },
+          "status": {
+            "S": "SHIPPED"
+          },
+          "total": {
+            "N": "120"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "customerId": {
+            "S": "c1"
+          },
+          "orderId": {
+            "S": "2026-11-28#A005"
+          },
+          "status": {
+            "S": "SHIPPED"
+          },
+          "total": {
+            "N": "80"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "customerId": {
+            "S": "c1"
+          },
+          "orderId": {
+            "S": "2026-12-01#A007"
+          },
+          "status": {
+            "S": "PENDING"
+          },
+          "total": {
+            "N": "45"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "customerId": {
+            "S": "c1"
+          },
+          "orderId": {
+            "S": "2026-12-05#A009"
+          },
+          "status": {
+            "S": "PENDING"
+          },
+          "total": {
+            "N": "210"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "customerId": {
+            "S": "c2"
+          },
+          "orderId": {
+            "S": "2026-11-20#A004"
+          },
+          "status": {
+            "S": "PENDING"
+          },
+          "total": {
+            "N": "300"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "customerId": {
+            "S": "c2"
+          },
+          "orderId": {
+            "S": "2026-12-02#A008"
+          },
+          "status": {
+            "S": "CANCELLED"
+          },
+          "total": {
+            "N": "15"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "customerId": {
+            "S": "c1"
+          },
+          "orderId": {
+            "S": "PROFILE"
+          },
+          "name": {
+            "S": "Lan"
+          },
+          "orderCount": {
+            "N": "4"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "customerId": {
+            "S": "c2"
+          },
+          "orderId": {
+            "S": "PROFILE"
+          },
+          "name": {
+            "S": "Minh"
+          },
+          "orderCount": {
+            "N": "2"
+          }
+        }
+      }
+    }
+  ]
+}

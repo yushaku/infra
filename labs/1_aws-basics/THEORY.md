@@ -1,6 +1,6 @@
 # Bài 1 (lý thuyết): Một request AWS gồm những gì
 
-Đọc trước lab [README.md](README.md). Đọc xong bạn sẽ trả lời được:
+Đọc trước lab [LAB.md](LAB.md). Đọc xong bạn sẽ trả lời được:
 
 - Mỗi lệnh `aws` hoặc mỗi lần gọi SDK cần biết **4 thứ** gì, lấy chúng ở đâu.
 - Key dài hạn và key tạm thời khác nhau thế nào, vì sao nên dùng key tạm thời.
@@ -46,12 +46,14 @@ flowchart TB
     LONG ~~~ TEMP
 ```
 
-| | Key dài hạn | Key tạm thời |
-|---|---|---|
-| Nhận ra bằng | ID bắt đầu bằng `AKIA` | ID bắt đầu bằng `ASIA`, có thêm **session token** |
-| Thời hạn | Vô hạn, đến khi bị xoá | Từ vài phút tới vài giờ, tự hết hạn |
-| Ai cấp | Tạo thủ công cho IAM user | **STS** (Security Token Service) |
-| Lộ ra thì | Kẻ xấu dùng mãi | Chỉ dùng được đến khi hết hạn |
+
+|              | Key dài hạn               | Key tạm thời                                      |
+| ------------ | ------------------------- | ------------------------------------------------- |
+| Nhận ra bằng | ID bắt đầu bằng `AKIA`    | ID bắt đầu bằng `ASIA`, có thêm **session token** |
+| Thời hạn     | Vô hạn, đến khi bị xoá    | Từ vài phút tới vài giờ, tự hết hạn               |
+| Ai cấp       | Tạo thủ công cho IAM user | **STS** (Security Token Service)                  |
+| Lộ ra thì    | Kẻ xấu dùng mãi           | Chỉ dùng được đến khi hết hạn                     |
+
 
 **Access key ID** giống tên đăng nhập, không bí mật. **Secret access key** giống mật khẩu, **không bao giờ** được gửi đi (xem mục 6).
 
@@ -68,13 +70,15 @@ flowchart LR
     STS["AWS STS"] --> K["Key tạm thời<br/>ASIA... + session token"]
 ```
 
-| Đường | Dùng khi | Thời hạn mặc định |
-|---|---|---|
-| `aws sso login` (IAM Identity Center) | Dev làm việc trên máy, công ty dùng SSO | Theo cấu hình phiên SSO |
-| `aws login` (đăng nhập bằng tài khoản Console) | Dev làm việc trên máy, không có SSO. CLI tự làm mới key | Theo phiên đăng nhập |
-| `sts assume-role` | Cần quyền của một role khác, hoặc sang account khác | 1 giờ |
-| Role gắn vào dịch vụ | Code chạy **trên** AWS | SDK tự lấy và tự làm mới |
-| `sts get-session-token` | Đổi key dài hạn + mã MFA lấy key tạm thời | 12 giờ |
+
+| Đường                                          | Dùng khi                                                | Thời hạn mặc định        |
+| ---------------------------------------------- | ------------------------------------------------------- | ------------------------ |
+| `aws sso login` (IAM Identity Center)          | Dev làm việc trên máy, công ty dùng SSO                 | Theo cấu hình phiên SSO  |
+| `aws login` (đăng nhập bằng tài khoản Console) | Dev làm việc trên máy, không có SSO. CLI tự làm mới key | Theo phiên đăng nhập     |
+| `sts assume-role`                              | Cần quyền của một role khác, hoặc sang account khác     | 1 giờ                    |
+| Role gắn vào dịch vụ                           | Code chạy **trên** AWS                                  | SDK tự lấy và tự làm mới |
+| `sts get-session-token`                        | Đổi key dài hạn + mã MFA lấy key tạm thời               | 12 giờ                   |
+
 
 Code chạy trên AWS (Lambda, EC2, ECS) **không cần ai đưa key**: bạn gắn role vào dịch vụ, SDK tự hỏi dịch vụ đó để lấy key tạm thời.
 
@@ -121,22 +125,24 @@ Profile là **một bộ cấu hình có tên**, nằm trong 2 file:
 
 ```mermaid
 flowchart LR
-    subgraph CRED["~/.aws/credentials (bí mật)"]
+    subgraph CRED["~/.aws/credentials"]
         C1["[default]<br/>aws_access_key_id<br/>aws_secret_access_key"]
         C2["[work]<br/>..."]
     end
-    subgraph CONF["~/.aws/config (cài đặt)"]
+    subgraph CONF["~/.aws/config"]
         F1["[default]<br/>region = ap-southeast-1"]
         F2["[profile work]<br/>region = us-east-1<br/>output = json"]
         F3["[profile prod-reader]<br/>role_arn = arn:aws:iam::...:role/reader<br/>source_profile = work"]
     end
 ```
 
-| | `credentials` | `config` |
-|---|---|---|
-| Chứa | Key (bí mật) | Region, output, role, SSO |
-| Tên mục | `[work]` | `[profile work]` (có chữ `profile`), riêng `[default]` không có |
-| Đổi vị trí file | `AWS_SHARED_CREDENTIALS_FILE` | `AWS_CONFIG_FILE` |
+
+|                 | `credentials`                 | `config`                                                        |
+| --------------- | ----------------------------- | --------------------------------------------------------------- |
+| Chứa            | Key (bí mật)                  | Region, output, role, SSO                                       |
+| Tên mục         | `[work]`                      | `[profile work]` (có chữ `profile`), riêng `[default]` không có |
+| Đổi vị trí file | `AWS_SHARED_CREDENTIALS_FILE` | `AWS_CONFIG_FILE`                                               |
+
 
 Profile `prod-reader` ở trên là **profile assume role**: dùng key của `work` để gọi `AssumeRole`, rồi chạy lệnh bằng key tạm thời của role. Bạn sẽ gặp lại nó ở bài IAM.
 
@@ -172,12 +178,14 @@ https://dynamodb.us-east-1.amazonaws.com
 
 Muốn gửi đi chỗ khác (emulator, MinIO) thì ghi đè:
 
-| Cách | Phạm vi |
-|---|---|
-| `--endpoint-url https://127.0.0.1:9297` | Một lệnh |
-| `AWS_ENDPOINT_URL` | Mọi dịch vụ |
+
+| Cách                                                      | Phạm vi                       |
+| --------------------------------------------------------- | ----------------------------- |
+| `--endpoint-url https://127.0.0.1:9297`                   | Một lệnh                      |
+| `AWS_ENDPOINT_URL`                                        | Mọi dịch vụ                   |
 | `AWS_ENDPOINT_URL_<DỊCH_VỤ>`, ví dụ `AWS_ENDPOINT_URL_S3` | Một dịch vụ, thắng biến chung |
-| `endpoint_url` trong profile | Mọi lệnh dùng profile đó |
+| `endpoint_url` trong profile                              | Mọi lệnh dùng profile đó      |
+
 
 Đây chính là cách `emulators/aws/env.sh` hoạt động: đặt `AWS_ENDPOINT_URL` nên **code không cần sửa gì** khi đổi giữa emulator và AWS thật.
 
@@ -185,7 +193,7 @@ Muốn gửi đi chỗ khác (emulator, MinIO) thì ghi đè:
 
 ## 6. ARN: tên đầy đủ của tài nguyên
 
-ARN (Amazon Resource Name) là "địa chỉ đầy đủ" giúp chỉ đúng một tài nguyên trên toàn AWS, dùng nhiều nhất trong IAM policy.
+**ARN** (Amazon Resource Name) là "địa chỉ đầy đủ" giúp chỉ đúng một tài nguyên trên toàn AWS, dùng nhiều nhất trong IAM policy.
 
 ```text
 arn:partition:service:region:account-id:resource
@@ -201,7 +209,9 @@ Trường bỏ trống vẫn giữ dấu `:`. Nhìn số dấu hai chấm liền
 
 ## 7. SigV4: chứng minh "đây là tôi" mà không gửi mật khẩu
 
-Secret key **không bao giờ đi qua mạng**. SDK dùng nó để **tính chữ ký** cho request. AWS có bản sao secret nên tự tính lại và so sánh.
+Secret key **không bao giờ đi qua mạng**.
+
+ SDK dùng nó để **sign key** cho request. AWS có bản sao secret nên tự tính lại và so sánh.
 
 ```mermaid
 sequenceDiagram
@@ -220,14 +230,16 @@ sequenceDiagram
 
 Hệ quả cần nhớ:
 
-| Tình huống | Kết quả |
-|---|---|
-| Kẻ xấu sửa request trên đường đi | Chữ ký không còn khớp, AWS từ chối |
-| Kẻ xấu chép lại request cũ để gửi lại sau | Request có thời gian; thường phải tới AWS trong khoảng **5 phút**, quá hạn bị từ chối |
-| Đồng hồ máy bạn lệch nhiều | Request đúng vẫn bị từ chối. Máy mới dựng, container, VM lâu không đồng bộ giờ hay gặp |
-| Access key ID không tồn tại | `InvalidClientTokenId` (S3 báo `InvalidAccessKeyId`) |
-| Key ID đúng, secret sai | `SignatureDoesNotMatch` |
-| Key tạm thời hết hạn | `ExpiredToken` |
+
+| Tình huống                                | Kết quả                                                                                |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| Kẻ xấu sửa request trên đường đi          | Chữ ký không còn khớp, AWS từ chối                                                     |
+| Kẻ xấu chép lại request cũ để gửi lại sau | Request có thời gian; thường phải tới AWS trong khoảng **5 phút**, quá hạn bị từ chối  |
+| Đồng hồ máy bạn lệch nhiều                | Request đúng vẫn bị từ chối. Máy mới dựng, container, VM lâu không đồng bộ giờ hay gặp |
+| Access key ID không tồn tại               | `InvalidClientTokenId` (S3 báo `InvalidAccessKeyId`)                                   |
+| Key ID đúng, secret sai                   | `SignatureDoesNotMatch`                                                                |
+| Key tạm thời hết hạn                      | `ExpiredToken`                                                                         |
+
 
 Chữ ký còn gắn với **region và dịch vụ**, nên chữ ký cho STS ở `us-east-1` không dùng được cho S3 ở region khác. **Presigned URL** của S3 cũng là SigV4: chữ ký nằm trong URL thay vì header.
 
@@ -237,15 +249,17 @@ Bạn hầu như không bao giờ tự ký: SDK và CLI làm hết. Hiểu cơ c
 
 ## 8. Best practice
 
-| Nên | Vì sao |
-|---|---|
-| Trên máy dev: `aws sso login` hoặc `aws login` thay cho key dài hạn | Key tạm thời, tự hết hạn |
-| Code chạy trên AWS: gắn role vào dịch vụ, **không** đặt key trong code hay biến môi trường | Không có key nào để lộ, SDK tự làm mới |
-| Không bao giờ commit key vào git | Bot quét GitHub tìm key chỉ trong vài phút |
-| Kiểm tra danh tính bằng `aws sts get-caller-identity` trước khi làm việc quan trọng | Biết chắc đang ở account nào, với vai trò gì |
-| Dùng `aws configure list` khi nghi lấy sai nguồn | Cho biết key và region lấy từ đâu |
-| Đặt region rõ ràng bằng `AWS_REGION` | Mọi SDK đều đọc, tránh tạo tài nguyên nhầm vùng |
-| Bắt buộc phải dùng key dài hạn thì xoay vòng định kỳ, cấp quyền tối thiểu | Giảm thiệt hại khi bị lộ |
+
+| Nên                                                                                        | Vì sao                                          |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| Trên máy dev: `aws sso login` hoặc `aws login` thay cho key dài hạn                        | Key tạm thời, tự hết hạn                        |
+| Code chạy trên AWS: gắn role vào dịch vụ, **không** đặt key trong code hay biến môi trường | Không có key nào để lộ, SDK tự làm mới          |
+| Không bao giờ commit key vào git                                                           | Bot quét GitHub tìm key chỉ trong vài phút      |
+| Kiểm tra danh tính bằng `aws sts get-caller-identity` trước khi làm việc quan trọng        | Biết chắc đang ở account nào, với vai trò gì    |
+| Dùng `aws configure list` khi nghi lấy sai nguồn                                           | Cho biết key và region lấy từ đâu               |
+| Đặt region rõ ràng bằng `AWS_REGION`                                                       | Mọi SDK đều đọc, tránh tạo tài nguyên nhầm vùng |
+| Bắt buộc phải dùng key dài hạn thì xoay vòng định kỳ, cấp quyền tối thiểu                  | Giảm thiệt hại khi bị lộ                        |
+
 
 ---
 
@@ -268,7 +282,8 @@ Bạn hầu như không bao giờ tự ký: SDK và CLI làm hết. Hiểu cơ c
 5. App Node.js chạy trên Lambda cần ghi vào DynamoDB. Bạn đặt key ở đâu?
 6. ARN `arn:aws:iam::111111111111:role/reader` không có region. Vì sao?
 
-<details><summary>Đáp án</summary>
+<details class="orca-details" open>
+<summary>Đáp án</summary>
 
 1. **Key trong env.** `AWS_PROFILE` chỉ chọn profile ở bước 3, biến môi trường (bước 2) đứng trước.
 2. **Key của profile `work`.** `--profile` là tham số dòng lệnh (bước 1), thắng tất cả.
@@ -276,4 +291,5 @@ Bạn hầu như không bao giờ tự ký: SDK và CLI làm hết. Hiểu cơ c
 4. Secret **không có trong request**, chỉ có chữ ký tính từ nó. Chữ ký còn gắn thời gian nên không dùng lại được lâu.
 5. **Không đặt key nào.** Gắn execution role có quyền ghi DynamoDB vào Lambda, SDK tự lấy key tạm thời.
 6. IAM là dịch vụ **toàn cầu** (bài 0, mục 4), role dùng được ở mọi region.
+
 </details>

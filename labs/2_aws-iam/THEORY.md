@@ -1,27 +1,27 @@
-# Bài 2 (lý thuyết): IAM, ai được làm gì
+# Bài 2: IAM, ai được làm gì
 
-Đọc trước lab [README.md](README.md). Đọc xong bạn sẽ trả lời được:
+Đọc trước lab [LAB.md](LAB.md). Đọc xong bạn sẽ trả lời được:
 
 - IAM có những thành phần nào: user, group, role, policy.
 - Đọc và viết được một policy JSON.
 - AWS quyết định **cho phép hay từ chối** một request như thế nào.
 - Role hoạt động ra sao, khi nào dùng role thay cho user.
 
----
-
-## 1. Vấn đề: bảo vệ tòa nhà
+## 1. Vấn đề: ai được làm gì trong account
 
 Hãy hình dung account AWS là một **tòa nhà văn phòng**:
 
-| Trong tòa nhà | Trong IAM |
-|---|---|
-| Nhân viên có thẻ riêng | **User**: một người hoặc một chương trình, có danh tính lâu dài |
-| Phòng ban (Kế toán, IT) | **Group**: nhóm user để gán quyền chung |
-| Thẻ khách, mượn trong ngày, trả lại khi về | **Role**: danh tính tạm thời, ai được phép thì "đeo" vào |
-| Quy định "thẻ này mở được phòng nào" | **Policy**: văn bản JSON ghi rõ được làm gì |
-| Bảo vệ kiểm tra thẻ ở mỗi cửa | **IAM** kiểm tra **mọi** request API |
 
-Mọi request tới AWS (bài 1) sau khi qua chữ ký SigV4 đều phải qua IAM:
+| Trong tòa nhà                              | Trong IAM                                                       |
+| ------------------------------------------ | --------------------------------------------------------------- |
+| Nhân viên có thẻ riêng                     | **User**: một người hoặc một chương trình, có danh tính lâu dài |
+| Phòng ban (Kế toán, IT)                    | **Group**: nhóm user để gán quyền chung                         |
+| Thẻ khách, mượn trong ngày, trả lại khi về | **Role**: danh tính tạm thời, ai được phép thì "đeo" vào        |
+| Quy định "thẻ này mở được phòng nào"       | **Policy**: văn bản JSON ghi rõ được làm gì                     |
+| Bảo vệ kiểm tra thẻ ở mỗi cửa              | **IAM** kiểm tra **mọi** request API                            |
+
+
+Mọi request tới AWS  sau khi qua chữ ký `SigV4` đều phải qua `IAM`:
 
 ```mermaid
 flowchart LR
@@ -30,10 +30,6 @@ flowchart LR
     AUTHZ -->|Allow| OK["Xử lý request"]
     AUTHZ -->|Deny| DENY["AccessDenied"]
 ```
-
-Bài 1 nói về bước 1. Bài này nói về bước 2.
-
----
 
 ## 2. Các thành phần của IAM
 
@@ -56,13 +52,15 @@ flowchart TB
     SVC["Lambda, EC2, user khác"] -.->|assume| R
 ```
 
-| Thành phần | Là gì | Ghi nhớ |
-|---|---|---|
-| **Root user** | Danh tính tạo account | Toàn quyền, chỉ dùng cho vài việc đặc biệt (bài 0) |
-| **User** | Danh tính lâu dài, có mật khẩu Console và/hoặc access key | Ngày nay ưu tiên IAM Identity Center hoặc role thay cho user |
-| **Group** | Tập hợp user | **Không** phải danh tính: không đăng nhập được, không ghi được làm `Principal` trong policy, không lồng group vào group |
-| **Role** | Danh tính **không có mật khẩu hay key cố định**, ai được tin thì assume để nhận key tạm thời | Dùng cho dịch vụ AWS, truy cập khác account, SSO |
-| **Policy** | Văn bản JSON mô tả quyền | Không gắn policy thì không có quyền gì |
+
+| Thành phần    | Là gì                                                                                        | Ghi nhớ                                                                                                                 |
+| ------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Root user** | Danh tính tạo account                                                                        | Toàn quyền, chỉ dùng cho vài việc đặc biệt (bài 0)                                                                      |
+| **User**      | Danh tính lâu dài, có mật khẩu Console và/hoặc access key                                    | Ngày nay ưu tiên IAM Identity Center hoặc role thay cho user                                                            |
+| **Group**     | Tập hợp user                                                                                 | **Không** phải danh tính: không đăng nhập được, không ghi được làm `Principal` trong policy, không lồng group vào group |
+| **Role**      | Danh tính **không có mật khẩu hay key cố định**, ai được tin thì assume để nhận key tạm thời | Dùng cho dịch vụ AWS, truy cập khác account, SSO                                                                        |
+| **Policy**    | Văn bản JSON mô tả quyền                                                                     | Không gắn policy thì không có quyền gì                                                                                  |
+
 
 ---
 
@@ -96,15 +94,17 @@ flowchart LR
     S --> P["Principal<br/>ai (chỉ có trong<br/>resource-based policy)"]
 ```
 
-| Trường | Ý nghĩa | Lưu ý |
-|---|---|---|
-| `Version` | Phiên bản ngôn ngữ policy | Luôn ghi `2012-10-17`. Đây không phải ngày bạn viết |
-| `Sid` | Tên tuỳ ý của statement | Không bắt buộc, giúp đọc dễ hơn |
-| `Effect` | `Allow` hoặc `Deny` | |
-| `Action` | Tên API, dạng `dịch vụ:Tên` | Dùng được `*`: `s3:Get*`, `s3:*` |
-| `Resource` | ARN tài nguyên | Phải **khớp đúng loại**: `s3:ListBucket` áp lên ARN bucket, `s3:GetObject` áp lên ARN object |
-| `Condition` | Điều kiện thêm | Ví dụ IP, có MFA chưa, tag, prefix |
-| `Principal` | Ai | **Chỉ** xuất hiện trong resource-based policy và trust policy |
+
+| Trường      | Ý nghĩa                     | Lưu ý                                                                                        |
+| ----------- | --------------------------- | -------------------------------------------------------------------------------------------- |
+| `Version`   | Phiên bản ngôn ngữ policy   | Luôn ghi `2012-10-17`. Đây không phải ngày bạn viết                                          |
+| `Sid`       | Tên tuỳ ý của statement     | Không bắt buộc, giúp đọc dễ hơn                                                              |
+| `Effect`    | `Allow` hoặc `Deny`         |                                                                                              |
+| `Action`    | Tên API, dạng `dịch vụ:Tên` | Dùng được `*`: `s3:Get*`, `s3:*`                                                             |
+| `Resource`  | ARN tài nguyên              | Phải **khớp đúng loại**: `s3:ListBucket` áp lên ARN bucket, `s3:GetObject` áp lên ARN object |
+| `Condition` | Điều kiện thêm              | Ví dụ IP, có MFA chưa, tag, prefix                                                           |
+| `Principal` | Ai                          | **Chỉ** xuất hiện trong resource-based policy và trust policy                                |
+
 
 Bẫy kinh điển của S3, bạn sẽ làm thử ở lab phần 2:
 
@@ -112,8 +112,6 @@ Bẫy kinh điển của S3, bạn sẽ làm thử ở lab phần 2:
 arn:aws:s3:::my-app      bucket  ->  s3:ListBucket
 arn:aws:s3:::my-app/*    object  ->  s3:GetObject, s3:PutObject, s3:DeleteObject
 ```
-
----
 
 ## 4. Các loại policy
 
@@ -141,13 +139,19 @@ flowchart TB
     IDP ~~~ RBP ~~~ GUARD
 ```
 
-| Loại | Trả lời câu hỏi | Có `Principal`? |
-|---|---|---|
-| **Identity-based** | "Người này được làm gì?" | Không, vì principal chính là danh tính được gắn |
-| **Resource-based** | "Ai được làm gì với tài nguyên này?" | Có |
-| **Rào chắn** (SCP, boundary, session) | "Tối đa được làm tới đâu?" | Không cấp quyền: chỉ cắt bớt |
 
-**Managed hay inline?** Ưu tiên **customer managed**: dùng lại được, có phiên bản, sửa một chỗ áp dụng mọi nơi. Inline chỉ dùng khi policy chắc chắn chỉ thuộc về một danh tính. AWS managed tiện để bắt đầu nhưng thường rộng hơn mức cần.
+| Loại                                  | Trả lời câu hỏi                      | Có `Principal`?                                 |
+| ------------------------------------- | ------------------------------------ | ----------------------------------------------- |
+| **Identity-based**                    | "Người này được làm gì?"             | Không, vì principal chính là danh tính được gắn |
+| **Resource-based**                    | "Ai được làm gì với tài nguyên này?" | Có                                              |
+| **Rào chắn** (SCP, boundary, session) | "Tối đa được làm tới đâu?"           | Không cấp quyền: chỉ cắt bớt                    |
+
+
+**Managed hay inline?** 
+
+- Ưu tiên **customer managed**: dùng lại được, có phiên bản, sửa một chỗ áp dụng mọi nơi. 
+- Inline chỉ dùng khi **policy** chắc chắn chỉ thuộc về một danh tính. 
+- AWS managed tiện để bắt đầu nhưng thường rộng hơn mức cần.
 
 ---
 
@@ -157,7 +161,7 @@ Ba quy tắc nền tảng:
 
 1. **Mặc định là từ chối** (implicit deny). Không có `Allow` nào thì không được làm.
 2. **`Allow` mở quyền.**
-3. **`Deny` rõ ràng thắng tất cả** (explicit deny). Có một `Deny` khớp thì bao nhiêu `Allow` cũng vô nghĩa.
+3. `Deny` **rõ ràng thắng tất cả** (`explicit deny`). Có một `Deny` khớp thì bao nhiêu `Allow` cũng vô nghĩa.
 
 ```mermaid
 flowchart TB
@@ -231,13 +235,15 @@ Khi đã assume role, bạn **chỉ có quyền của role**, quyền cũ của 
 
 ### Ai assume role
 
-| Principal trong trust policy | Dùng khi |
-|---|---|
-| `"Service": "lambda.amazonaws.com"` | **Execution role** của Lambda: quyền của code trong function |
-| `"Service": "ec2.amazonaws.com"` | Role cho máy EC2, gắn qua **instance profile** |
-| `"AWS": "arn:aws:iam::222222222222:root"` | Cho account khác (account đó tự chia quyền cho người của họ) |
-| `"AWS": "arn:aws:iam::111111111111:user/bob"` | Cho một user cụ thể |
-| `"Federated": ...` | Đăng nhập qua SSO, GitHub Actions (OIDC), Cognito |
+
+| Principal trong trust policy                  | Dùng khi                                                     |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| `"Service": "lambda.amazonaws.com"`           | **Execution role** của Lambda: quyền của code trong function |
+| `"Service": "ec2.amazonaws.com"`              | Role cho máy EC2, gắn qua **instance profile**               |
+| `"AWS": "arn:aws:iam::222222222222:root"`     | Cho account khác (account đó tự chia quyền cho người của họ) |
+| `"AWS": "arn:aws:iam::111111111111:user/bob"` | Cho một user cụ thể                                          |
+| `"Federated": ...`                            | Đăng nhập qua SSO, GitHub Actions (OIDC), Cognito            |
+
 
 ### Hai câu hỏi khác nhau với Lambda
 
@@ -255,14 +261,16 @@ flowchart LR
 
 Condition làm policy linh hoạt hơn. Vài mẫu hay gặp:
 
-| Mục đích | Condition |
-|---|---|
-| Chỉ từ IP văn phòng | `"IpAddress": {"aws:SourceIp": "203.0.113.0/24"}` |
-| Bắt buộc đã xác thực MFA | `"Bool": {"aws:MultiFactorAuthPresent": "true"}` |
-| Chỉ liệt kê trong một thư mục S3 | `"StringLike": {"s3:prefix": "public/*"}` |
-| Chỉ ở region cho phép | `"StringEquals": {"aws:RequestedRegion": "ap-southeast-1"}` |
-| Bắt buộc dùng HTTPS | `"Bool": {"aws:SecureTransport": "false"}` kèm `Deny` |
-| Theo tag (ABAC) | `"StringEquals": {"aws:ResourceTag/team": "${aws:PrincipalTag/team}"}` |
+
+| Mục đích                         | Condition                                                              |
+| -------------------------------- | ---------------------------------------------------------------------- |
+| Chỉ từ IP văn phòng              | `"IpAddress": {"aws:SourceIp": "203.0.113.0/24"}`                      |
+| Bắt buộc đã xác thực MFA         | `"Bool": {"aws:MultiFactorAuthPresent": "true"}`                       |
+| Chỉ liệt kê trong một thư mục S3 | `"StringLike": {"s3:prefix": "public/*"}`                              |
+| Chỉ ở region cho phép            | `"StringEquals": {"aws:RequestedRegion": "ap-southeast-1"}`            |
+| Bắt buộc dùng HTTPS              | `"Bool": {"aws:SecureTransport": "false"}` kèm `Deny`                  |
+| Theo tag (ABAC)                  | `"StringEquals": {"aws:ResourceTag/team": "${aws:PrincipalTag/team}"}` |
+
 
 **Biến policy** cho phép viết một policy dùng chung cho nhiều người:
 
@@ -276,17 +284,21 @@ bob chỉ thấy `home/bob/`, carol chỉ thấy `home/carol/`, mà chỉ cần 
 
 ## 8. Best practice
 
-| Nên | Vì sao |
-|---|---|
-| **Least privilege**: bắt đầu từ ít quyền, thêm dần khi cần | Lộ key hoặc code lỗi thì thiệt hại nhỏ |
-| Ưu tiên **role và key tạm thời** thay cho user có key dài hạn | Không có gì để lộ lâu dài |
-| Gán quyền cho **group** hoặc **role**, không gắn trực tiếp từng user | Dễ quản lý khi người vào, người ra |
-| Dùng **customer managed policy** thay cho inline | Dùng lại, có phiên bản, sửa một nơi |
-| Ghi `Resource` cụ thể, hạn chế `"*"` | `"Action": "s3:*", "Resource": "*"` là cho toàn quyền mọi bucket |
-| Dùng `Deny` rõ ràng cho điều **tuyệt đối cấm** | Không ai vô tình `Allow` đè lên được |
+
+| Nên                                                                               | Vì sao                                                                   |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Least privilege**: bắt đầu từ ít quyền, thêm dần khi cần                        | Lộ key hoặc code lỗi thì thiệt hại nhỏ                                   |
+| Ưu tiên **role và key tạm thời** thay cho user có key dài hạn                     | Không có gì để lộ lâu dài                                                |
+| Gán quyền cho **group** hoặc **role**, không gắn trực tiếp từng user              | Dễ quản lý khi người vào, người ra                                       |
+| Dùng **customer managed policy** thay cho inline                                  | Dùng lại, có phiên bản, sửa một nơi                                      |
+| Ghi `Resource` cụ thể, hạn chế `"*"`                                              | `"Action": "s3:*", "Resource": "*"` là cho toàn quyền mọi bucket         |
+| Dùng `Deny` rõ ràng cho điều **tuyệt đối cấm**                                    | Không ai vô tình `Allow` đè lên được                                     |
 | Kiểm tra policy trước khi dùng: **IAM Policy Simulator**, **IAM Access Analyzer** | IAM **không** báo lỗi khi bạn gõ sai tên action, policy sai vẫn được lưu |
-| Mỗi app một role riêng | Một app bị hack không kéo theo app khác |
-| Rà soát quyền không dùng (Access Analyzer, "last accessed") | Quyền thừa là rủi ro |
+| Mỗi app một role riêng                                                            | Một app bị hack không kéo theo app khác                                  |
+| Rà soát quyền không dùng (Access Analyzer, "last accessed")                       | Quyền thừa là rủi ro                                                     |
+
+
+Áp dụng các quy tắc trên cho cả một công ty (nhiều account, Identity Center, CI/CD, SCP): xem [COMPANY-DESIGN.md](COMPANY-DESIGN.md).
 
 ---
 
@@ -311,7 +323,8 @@ bob chỉ thấy `home/bob/`, carol chỉ thấy `home/carol/`, mà chỉ cần 
 5. bob (quyền admin) assume role `s3-reader` (chỉ có quyền đọc S3). Với key tạm thời đó, bob tạo được bucket không?
 6. Role `app-role` có trust policy chỉ tin `lambda.amazonaws.com`. bob (quyền admin) chạy `aws sts assume-role` vào role này. Kết quả?
 
-<details><summary>Đáp án</summary>
+<details class="orca-details" open>
+<summary>Đáp án</summary>
 
 1. **Không.** Explicit deny thắng mọi Allow.
 2. **Đọc được.** Cùng account thì một bên Allow (ở đây là bucket policy) là đủ. Khác account: **không**, vì account của carol cũng phải cho carol quyền `s3:GetObject`.
@@ -319,4 +332,5 @@ bob chỉ thấy `home/bob/`, carol chỉ thấy `home/carol/`, mà chỉ cần 
 4. Đọc SQS: **execution role** của Lambda. API Gateway gọi Lambda: **resource-based policy** của function.
 5. **Không.** Sau khi assume, bob chỉ mang quyền của role, quyền admin cũ không cộng thêm.
 6. **`AccessDenied`.** Trust policy quyết định ai được vào role. bob không có trong đó, quyền admin của bob không thay thế được trust policy.
+
 </details>

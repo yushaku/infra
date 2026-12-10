@@ -1,0 +1,21 @@
+[
+  {
+    "Id": "m1",
+    "MessageBody": "{\"job\": \"resize\", \"image\": \"a.jpg\"}"
+  },
+  {
+    "Id": "m2",
+    "MessageBody": "{\"job\": \"resize\", \"image\": \"b.jpg\"}",
+    "DelaySeconds": 5
+  },
+  {
+    "Id": "m3",
+    "MessageBody": "{\"job\": \"email\", \"to\": \"c@example.com\"}",
+    "MessageAttributes": {
+      "priority": {
+        "DataType": "String",
+        "StringValue": "high"
+      }
+    }
+  }
+]

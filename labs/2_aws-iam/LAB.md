@@ -1,5 +1,3 @@
-# aws-iam: ai được làm gì, trên tài nguyên nào
-
 ## Goal
 
 Bài 1 trả lời câu "bạn là ai" (xác thực). Bài này trả lời câu "bạn **được làm gì**" (phân quyền). Học xong bạn sẽ:
@@ -22,12 +20,7 @@ sh setup.sh
 export AWS_SHARED_CREDENTIALS_FILE=$PWD/.lab/credentials AWS_CONFIG_FILE=$PWD/.lab/config
 ```
 
-**Đọc lệnh**
 
-| Phần | Ý nghĩa |
-| --- | --- |
-| `sh setup.sh` | Tạo bucket `iam-lab` và 4 object, user `bob` và `carol`, access key cho bob, file profile trong `.lab/` |
-| `export ...` | Cho CLI và SDK đọc profile trong `.lab/`, như bài 1 |
 
 `setup.sh` tạo bucket `iam-lab` gồm 4 object (`public/readme.txt`, `users/bob/notes.txt`, `users/carol/notes.txt`, `secret/plan.txt`), 2 user `bob` và `carol`, và 3 profile chỉ dùng cho bài này:
 
@@ -214,7 +207,9 @@ aws iam simulate-principal-policy \
 | `--resource-arns` | Tài nguyên áp dụng. Bỏ trống thì simulator coi như `*` |
 | `--query "EvaluationResults[].[EvalActionName,EvalDecision]"` | Từ mỗi kết quả, chỉ lấy tên action và quyết định (`allowed`, `explicitDeny`, `implicitDeny`) |
 
-Thấy lỗ hổng chưa? bob không **đọc** được `secret/plan.txt` nhưng lại **xoá** được, vì `deny-secret.json` chỉ cấm `GetObject`. Simulator giúp bạn tìm những lỗ như thế trước khi chúng thành sự cố.
+> Thấy lỗ hổng chưa? 
+>
+> bob không **đọc** được `secret/plan.txt` nhưng lại **xoá** được, vì `deny-secret.json` chỉ cấm `GetObject`. Simulator giúp bạn tìm những lỗ như thế trước khi chúng thành sự cố.
 
 Dọn để sang phần sau:
 
@@ -231,7 +226,7 @@ done
 | `for p in a b c; do ...; done` | Vòng lặp shell: chạy lệnh bên trong lần lượt với `$p` bằng từng tên |
 | `iam delete-user-policy --user-name bob --policy-name $p` | Xoá inline policy có tên đó khỏi bob |
 
-### Phần 4: Condition, mỗi người một thư mục
+### Phần 4: Condition
 
 Yêu cầu: bob chỉ được liệt kê thư mục của chính mình, `users/bob/`. Xem `policies/home-prefix.json`:
 
@@ -251,16 +246,18 @@ aws s3 ls s3://iam-lab/ --profile bob                # AccessDenied (prefix rỗ
 aws iam delete-user-policy --user-name bob --policy-name home-prefix
 ```
 
-`Condition` cho phép phân quyền chi tiết theo ngữ cảnh: prefix, IP, có MFA hay không (`aws:MultiFactorAuthPresent`), có dùng HTTPS không (`aws:SecureTransport`), tag của tài nguyên.
+`Condition` cho phép phân quyền chi tiết theo ngữ cảnh: `prefix`, `IP`, có `MFA` hay không (`aws:MultiFactorAuthPresent`), có dùng HTTPS không (`aws:SecureTransport`), tag của tài nguyên.
 
 ### Phần 5: Resource-based policy
 
 Lúc này bob không còn identity policy nào. Thay vì gắn quyền vào bob, ta gắn vào **bucket**. Xem `policies/bucket-policy.json`, nó có thêm trường `Principal` để nói **ai** được phép:
 
 ```json
-"Principal": { "AWS": "arn:aws:iam::000000000000:user/bob" },
-"Action": "s3:ListBucket",
-"Resource": "arn:aws:s3:::iam-lab"
+{
+  "Principal": { "AWS": "arn:aws:iam::000000000000:user/bob" },
+  "Action": "s3:ListBucket",
+  "Resource": "arn:aws:s3:::iam-lab"
+}
 ```
 
 ```bash
@@ -307,6 +304,8 @@ aws iam create-role --role-name s3-reader --assume-role-policy-document file://p
 | `--assume-role-policy-document file://...` | **Trust policy** của role: ai được assume. Bắt buộc khi tạo role |
 
 AWS kiểm tra principal có tồn tại ngay lúc bạn lưu policy.
+
+
 
 Thử 2: role chỉ tin carol, còn bob tự cấp cho mình quyền `sts:AssumeRole`:
 
@@ -481,21 +480,25 @@ source ../../emulators/aws/env.sh
 
 **1.** (2.1.6) User có 2 policy: một cho phép `s3:*` trên `*`, một `Deny` `s3:DeleteObject` trên `arn:aws:s3:::app-logs/*`. Admin thêm policy thứ ba cho phép `s3:DeleteObject` trên `arn:aws:s3:::app-logs/*`. User xoá được `app-logs/2026/a.log` không?
 
-<details class="orca-details">
+<details class="orca-details" open>
 <summary>Đáp án</summary>
 
 **Không.** Explicit deny luôn thắng, thêm bao nhiêu Allow cũng vậy. Muốn cho xoá thì phải sửa hoặc gỡ câu Deny.
 
 </details>
 
+
+
 **2.** (2.1.6) Policy chỉ có `"Action": "s3:ListBucket", "Resource": "arn:aws:s3:::media/*"`. App gọi `ListObjectsV2` trên bucket `media` và bị `AccessDenied`. Sửa thế nào?
 
-<details class="orca-details">
+<details class="orca-details" open>
 <summary>Đáp án</summary>
 
 Đổi `Resource` thành `arn:aws:s3:::media` (không có `/*`). `ListBucket` là thao tác trên **bucket**, còn `media/*` là ARN của các **object**, nên câu Allow không bao giờ khớp.
 
 </details>
+
+
 
 **3.** (2.1.7) Dev ở account A (`111111111111`) cần đọc bảng DynamoDB ở account B (`222222222222`). Cách làm đúng? (Chọn 2)
 
@@ -505,12 +508,14 @@ C. Trong account A, cho dev quyền `sts:AssumeRole` trên ARN của role ở ac
 D. Thêm resource-based policy cho bảng DynamoDB, ghi principal là account A, và không cần gì thêm  
 E. Copy bảng sang account A
 
-<details class="orca-details">
+<details class="orca-details" open>
 <summary>Đáp án</summary>
 
 **B, C.** Khác account thì cả hai phía phải đồng ý: B tin A (trust policy), A cho dev quyền assume (identity policy). A dùng key dài hạn và tạo thêm user cần quản lý. D thiếu vế identity policy ở account A. E không giải quyết bài toán phân quyền.
 
 </details>
+
+
 
 **4.** (2.1.2) Lambda cần gửi message vào SQS queue `orders`. Cấu hình nào đúng nhất?
 
@@ -525,6 +530,8 @@ D. Gắn quyền `sqs:*` trên `*` vào execution role
 **B.** Trust policy để Lambda assume được role, permission policy giới hạn đúng một action trên đúng một queue (least privilege). A không làm được vì Lambda khoá các biến `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (xem bài 1), và dù sao cũng là key dài hạn. C và D cấp quá nhiều quyền.
 
 </details>
+
+
 
 **5.** (2.1.7) Script ETL chạy 3 giờ, dùng `aws sts assume-role --duration-seconds 10800` và nhận `ValidationError: The requested DurationSeconds exceeds the MaxSessionDuration`. Sửa thế nào?
 

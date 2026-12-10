@@ -1,0 +1,43 @@
+{
+  "TransactItems": [
+    {
+      "Put": {
+        "TableName": "orders",
+        "Item": {
+          "customerId": {
+            "S": "c1"
+          },
+          "orderId": {
+            "S": "2026-12-09#A010"
+          },
+          "status": {
+            "S": "PENDING"
+          },
+          "total": {
+            "N": "99"
+          }
+        },
+        "ConditionExpression": "attribute_not_exists(orderId)"
+      }
+    },
+    {
+      "Update": {
+        "TableName": "orders",
+        "Key": {
+          "customerId": {
+            "S": "c1"
+          },
+          "orderId": {
+            "S": "PROFILE"
+          }
+        },
+        "UpdateExpression": "ADD orderCount :one",
+        "ExpressionAttributeValues": {
+          ":one": {
+            "N": "1"
+          }
+        }
+      }
+    }
+  ]
+}

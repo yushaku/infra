@@ -1,0 +1,8 @@
+{
+  "name": "aws-sqs",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@aws-sdk/client-sqs": "^3.1186.0"
+  }
+}

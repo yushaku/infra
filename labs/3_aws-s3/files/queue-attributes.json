@@ -1,0 +1,3 @@
+{
+  "Policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"AllowS3FromLabBucket\", \"Effect\": \"Allow\", \"Principal\": {\"Service\": \"s3.amazonaws.com\"}, \"Action\": \"sqs:SendMessage\", \"Resource\": \"arn:aws:sqs:us-east-1:000000000000:s3-events\", \"Condition\": {\"ArnLike\": {\"aws:SourceArn\": \"arn:aws:s3:::s3-lab\"}}}]}"
+}
